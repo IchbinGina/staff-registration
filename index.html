@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工讀生報名表</title>
+<script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --ink: #0f0e0c;
+    --paper: #f7f4ee;
+    --accent: #d4522a;
+    --gold: #c8973a;
+    --border: #d8d3c8;
+    --muted: #8a8680;
+    --card: #ffffff;
+    --ok: #3a8c5c;
+    --err: #c0392b;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--paper);
+    min-height: 100vh;
+    padding: 0;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Decorative background pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, var(--border) 39px, var(--border) 40px);
+    opacity: 0.25;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page-wrapper {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 48px 16px 60px;
+  }
+
+  /* Header stamp area */
+  .stamp-header {
+    width: 100%;
+    max-width: 600px;
+    margin-bottom: 32px;
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .stamp-mark {
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    font-weight: 900;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-align: center;
+    line-height: 1.4;
+    transform: rotate(-8deg);
+    box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 4px var(--accent);
+    padding: 6px;
+  }
+
+  .stamp-mark .big { font-size: 18px; letter-spacing: 0; }
+
+  .header-text { padding-top: 4px; }
+
+  .header-text .eyebrow {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .header-text h1 {
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+
+  .header-text h1 em {
+    font-style: normal;
+    color: var(--accent);
+  }
+
+  .header-text .subtitle {
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  /* Card */
+  .card {
+    background: var(--card);
+    width: 100%;
+    max-width: 600px;
+    border: 1px solid var(--border);
+    box-shadow: 4px 4px 0 var(--ink);
+    animation: slideUp 0.4s ease both;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section {
+    padding: 28px 32px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section:last-child { border-bottom: none; }
+
+  .section-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 22px;
+  }
+
+  .section-label .num {
+    width: 24px; height: 24px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 11px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .section-label .title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+
+  /* Fields */
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field label {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .field label .req { color: var(--accent); font-size: 13px; line-height: 1; }
+
+  .field input,
+  .field select {
+    width: 100%;
+    border: 1.5px solid var(--border);
+    padding: 11px 14px;
+    font-size: 15px;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+    outline: none;
+    border-radius: 0;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--ink);
+    background: #fff;
+    box-shadow: 2px 2px 0 var(--ink);
+  }
+
+  .field input.error { border-color: var(--err); background: #fff8f8; }
+  .field input.ok    { border-color: var(--ok); }
+
+  .field .mono input {
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.05em;
+  }
+
+  .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .err-msg { font-size: 11px; color: var(--err); margin-top: 4px; display: none; }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  /* Meal selector */
+  .meal-group {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border: 1.5px solid var(--border);
+  }
+
+  .meal-opt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 14px 8px;
+    cursor: pointer;
+    border-right: 1px solid var(--border);
+    transition: background 0.12s;
+    user-select: none;
+  }
+
+  .meal-opt:last-child { border-right: none; }
+
+  .meal-opt input { display: none; }
+
+  .meal-opt .icon { font-size: 22px; }
+  .meal-opt .label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 1px; }
+
+  .meal-opt.selected {
+    background: var(--ink);
+  }
+  .meal-opt.selected .label { color: var(--gold); }
+
+  /* Submit */
+  .submit-section {
+    padding: 24px 32px;
+    background: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .submit-section p {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.6;
+    max-width: 300px;
+  }
+
+  .submit-btn {
+    flex-shrink: 0;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 13px 26px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: background 0.12s, transform 0.1s, box-shadow 0.1s;
+    box-shadow: 2px 2px 0 rgba(255,255,255,0.15);
+    white-space: nowrap;
+  }
+
+  .submit-btn:hover { background: #b84420; }
+  .submit-btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 rgba(255,255,255,0.15); }
+  .submit-btn:disabled { background: #666; cursor: not-allowed; }
+
+  /* Confirm screen */
+  .confirm-screen { display: none; }
+
+  .confirm-banner {
+    background: var(--ok);
+    color: #fff;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .confirm-banner .icon {
+    width: 36px; height: 36px;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .confirm-banner h2 { font-size: 17px; font-weight: 700; }
+  .confirm-banner p { font-size: 12px; opacity: 0.8; margin-top: 2px; }
+
+  .confirm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  .confirm-table tr { border-bottom: 1px solid var(--border); }
+  .confirm-table tr:last-child { border-bottom: none; }
+
+  .confirm-table td {
+    padding: 12px 16px;
+    vertical-align: middle;
+  }
+
+  .confirm-table td:first-child {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    width: 40%;
+    white-space: nowrap;
+  }
+
+  .confirm-table td:last-child {
+    font-family: 'DM Mono', monospace;
+    color: var(--ink);
+    font-size: 13px;
+  }
+
+  .confirm-table tr:nth-child(odd) td { background: var(--paper); }
+
+  .confirm-actions {
+    padding: 20px 32px;
+    display: flex;
+    gap: 10px;
+    border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+
+  .btn-copy {
+    flex: 1;
+    background: var(--ink);
+    color: var(--gold);
+    border: none;
+    padding: 12px 20px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: background 0.12s;
+  }
+
+  .btn-copy:hover { background: #2a2924; }
+
+  .btn-back {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    color: var(--muted);
+    padding: 12px 20px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Noto Sans TC', sans-serif;
+    letter-spacing: 1px;
+    transition: border-color 0.12s, color 0.12s;
+  }
+
+  .btn-back:hover { border-color: var(--ink); color: var(--ink); }
+
+  /* Email status */
+  .email-status {
+    padding: 10px 32px;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    border-top: 1px solid var(--border);
+  }
+
+  .email-status.sending { color: var(--muted); }
+  .email-status.sent    { color: var(--ok); font-weight: 700; }
+  .email-status.failed  { color: var(--err); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px; left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: var(--ink);
+    color: var(--gold);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    padding: 10px 24px;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    z-index: 999;
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.3);
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 480px) {
+    .stamp-header { flex-direction: column; gap: 12px; }
+    .stamp-mark { transform: rotate(-5deg); }
+    .header-text h1 { font-size: 22px; }
+    .section { padding: 22px 20px; }
+    .submit-section { flex-direction: column; align-items: stretch; }
+    .submit-section p { max-width: 100%; }
+    .confirm-actions { flex-direction: column; }
+    .confirm-banner { padding: 16px 20px; }
+    .row2 { grid-template-columns: 1fr; }
+    .meal-group { grid-template-columns: 1fr; }
+    .meal-opt { flex-direction: row; border-right: none; border-bottom: 1px solid var(--border); padding: 12px 16px; }
+    .meal-opt:last-child { border-bottom: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-wrapper">
+
+  <div class="stamp-header">
+    <div class="stamp-mark">
+      <span>瘋戶外</span>
+      <span class="big">活</span>
+      <span>STAFF</span>
+    </div>
+    <div class="header-text">
+      <div class="eyebrow">Staff Registration</div>
+      <h1>工讀生<em>報名表</em></h1>
+      <p class="subtitle">活動工作人員／關主 — 請確實填寫個人資料，所有欄位均為必填</p>
+    </div>
+  </div>
+
+  <div class="card" id="formCard">
+
+    <!-- Section 1: 基本資料 -->
+    <div class="section">
+      <div class="section-label">
+        <div class="num">1</div>
+        <div class="title">個人基本資料</div>
+      </div>
+
+      <div class="field">
+        <label>姓名 <span class="req">*</span></label>
+        <input type="text" id="name" placeholder="請輸入真實姓名">
+        <div class="err-msg" id="err-name">請輸入姓名</div>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label>手機號碼 <span class="req">*</span></label>
+          <input type="tel" id="phone" placeholder="09XXXXXXXX" maxlength="10">
+          <div class="err-msg" id="err-phone">請輸入正確手機（09開頭10碼）</div>
+        </div>
+        <div class="field">
+          <label>出生年月日 <span class="req">*</span></label>
+          <input type="date" id="dob">
+          <div class="err-msg" id="err-dob">請選擇出生日期</div>
+        </div>
+      </div>
+
+      <div class="field mono">
+        <label>身分證字號 <span class="req">*</span></label>
+        <input type="text" id="idno" placeholder="A123456789" maxlength="10" autocomplete="off">
+        <div class="hint">英文開頭 + 9位數字，共10碼（系統將進行檢查碼驗算）</div>
+        <div class="err-msg" id="err-idno">身分證字號格式或檢查碼不正確</div>
+      </div>
+
+      <div class="field">
+        <label>電子郵件 <span class="req">*</span></label>
+        <input type="email" id="email" placeholder="example@email.com" autocomplete="off">
+        <div class="hint">行前通知將寄送至此信箱，請確認填寫正確</div>
+        <div class="err-msg" id="err-email">請輸入正確的電子郵件地址</div>
+      </div>
+    </div>
+
+    <!-- Section 2: 薪資轉帳 -->
+    <div class="section">
+      <div class="section-label">
+        <div class="num">2</div>
+        <div class="title">薪資轉帳帳戶資訊</div>
+      </div>
+
+      <div class="field">
+        <label>銀行名稱 <span class="req">*</span></label>
+        <input type="text" id="bankName" placeholder="例：台灣銀行、玉山銀行">
+        <div class="err-msg" id="err-bankName">請輸入銀行名稱</div>
+      </div>
+
+      <div class="row2">
+        <div class="field mono">
+          <label>銀行行號 <span class="req">*</span></label>
+          <input type="text" id="bankCode" placeholder="例：004" maxlength="7">
+          <div class="hint">3～7碼數字</div>
+          <div class="err-msg" id="err-bankCode">請輸入3～7碼銀行行號</div>
+        </div>
+        <div class="field mono">
+          <label>轉帳帳號 <span class="req">*</span></label>
+          <input type="text" id="bankAccount" placeholder="帳號" maxlength="20">
+          <div class="hint">6～20碼數字</div>
+          <div class="err-msg" id="err-bankAccount">請輸入6～20碼帳號</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: 餐食 -->
+    <div class="section">
+      <div class="section-label">
+        <div class="num">3</div>
+        <div class="title">餐食習慣</div>
+      </div>
+
+      <div class="field">
+        <label>用餐選擇 <span class="req">*</span></label>
+        <div class="hint" style="margin-bottom:8px;">🍱 午餐將由公司統一訂購，請如實填寫</div>
+        <div class="meal-group">
+          <div class="meal-opt" id="m-meat" onclick="selectMeal('葷食','m-meat')">
+            <div class="icon">🍖</div>
+            <div class="label">葷食</div>
+          </div>
+          <div class="meal-opt" id="m-veg" onclick="selectMeal('素食','m-veg')">
+            <div class="icon">🥦</div>
+            <div class="label">素食</div>
+          </div>
+          <div class="meal-opt" id="m-any" onclick="selectMeal('葷素不拘','m-any')">
+            <div class="icon">🍱</div>
+            <div class="label">葷素不拘</div>
+          </div>
+        </div>
+        <div class="err-msg" id="err-meal">請選擇餐食習慣</div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-section">
+      <p>送出後系統將自動寄送通知信至管理員信箱，並將行前通知寄至您填寫的信箱，請確認資料無誤再送出。</p>
+      <button class="submit-btn" id="submitBtn" onclick="submitForm()">確認送出 →</button>
+    </div>
+
+  </div><!-- /formCard -->
+
+  <!-- Confirm Card -->
+  <div class="card confirm-screen" id="confirmCard">
+
+    <div class="confirm-banner">
+      <div class="icon">✓</div>
+      <div>
+        <h2>報名資料已送出</h2>
+        <p>管理員通知信與行前通知 Part I 已寄出，請確認信箱</p>
+      </div>
+    </div>
+
+    <table class="confirm-table" id="confirmTable"></table>
+
+    <div class="email-status" id="emailStatus"></div>
+
+    <div class="confirm-actions">
+      <button class="btn-copy" onclick="copyData()">📋 複製全部資料</button>
+      <button class="btn-back" onclick="goBack()">← 返回修改</button>
+    </div>
+
+  </div>
+
+</div><!-- /page-wrapper -->
+
+<div class="toast" id="toast">已複製到剪貼簿 ✓</div>
+
+<script>
+  // ═══════════════════════════════════════════════
+  //  ⚙️  EmailJS 設定區 — 請填入你的金鑰
+  // ═══════════════════════════════════════════════
+  const EMAILJS_PUBLIC_KEY    = 'Ul28Cnzn56p_cTB5w';   // EmailJS > Account > Public Key
+  const EMAILJS_SERVICE_ID    = 'service_gina';   // EmailJS > Email Services
+  const EMAILJS_TEMPLATE_ID   = 'template_e8xz23c';  // EmailJS > Email Templates（管理員通知信）
+  const EMAILJS_BRIEFING_TMPL = 'template_lj66myf'; // EmailJS > Email Templates（行前通知信，待建立）
+  const NOTIFY_EMAIL          = 'klarabc091@gmail.com';
+  // ═══════════════════════════════════════════════
+
+  //  📋 行前通知 Part I 內容（2026.03.28）
+  const BRIEFING_CONTENT = `親愛的 {{to_name}}，
+
+感謝您報名參與本次活動擔任工作人員／關主，以下為行前通知 Part I，請詳細閱讀：
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+行前通知 Part I  ‖  2026.03.28
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. 行前會議
+   統一於 4/3 活動當天提前集合說明。
+
+2. 行前會時間
+   預計安排於 4/3（五）09:30，如有修正將再通知。
+
+3. 上班／集合地點
+   衛武營都會公園 — 東側戶外草坪
+   （臨國泰路及南京路）
+   地點可參考高雄市政府官方宣傳新聞內容地圖標示。
+
+4. 每日午餐
+   公司統一訂購。
+
+5. 服裝
+   黑色上衣、深色長褲，個人防曬裝備。
+   如遇雨，公司將提供雨衣及雨備方案。
+
+6. 薪資
+   確認統一匯款，預計 4/15 前匯款完畢。
+   無特別指定銀行／郵局等金融機構，匯款手續費皆由公司吸收。
+   （若常用帳戶為中信或國泰世華更好！）
+
+━━━━━━━━━━━━━━━━━━━━━━━━
+
+感謝您的參與，期待活動當天能與孩子們同樂，
+一起運動和探險的兒童節！🎉
+
+若有任何疑問，歡迎隨時與我們聯繫。
+
+瘋戶外 TeamBuilding TW
+`;
+  // ═══════════════════════════════════════════════
+
+  (function() {
+    if (EMAILJS_PUBLIC_KEY !== 'YOUR_PUBLIC_KEY') {
+      emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+    }
+  })();
+
+  let selectedMeal = '';
+  let formData = {};
+
+  function selectMeal(val, id) {
+    selectedMeal = val;
+    document.querySelectorAll('.meal-opt').forEach(el => el.classList.remove('selected'));
+    document.getElementById(id).classList.add('selected');
+    document.getElementById('err-meal').style.display = 'none';
+  }
+
+  function validateIdno(id) {
+    id = id.toUpperCase();
+    if (!/^[A-Z][12]\d{8}$/.test(id)) return false;
+    const letters = 'ABCDEFGHJKLMNPQRSTUVXYWZIO';
+    const n1 = letters.indexOf(id[0]) + 10;
+    let sum = Math.floor(n1 / 10) + (n1 % 10) * 9;
+    for (let i = 1; i < 9; i++) sum += parseInt(id[i]) * (9 - i);
+    sum += parseInt(id[9]);
+    return sum % 10 === 0;
+  }
+
+  function setField(inputId, errId, isOk) {
+    const el = document.getElementById(inputId);
+    el.classList.remove('error', 'ok');
+    el.classList.add(isOk ? 'ok' : 'error');
+    document.getElementById(errId).style.display = isOk ? 'none' : 'block';
+    return isOk;
+  }
+
+  function submitForm() {
+    let valid = true;
+
+    const name = document.getElementById('name').value.trim();
+    valid = setField('name', 'err-name', name.length > 0) && valid;
+
+    const phone = document.getElementById('phone').value.trim();
+    valid = setField('phone', 'err-phone', /^09\d{8}$/.test(phone)) && valid;
+
+    const dob = document.getElementById('dob').value;
+    valid = setField('dob', 'err-dob', dob !== '') && valid;
+
+    const idno = document.getElementById('idno').value.trim().toUpperCase();
+    valid = setField('idno', 'err-idno', validateIdno(idno)) && valid;
+
+    const email = document.getElementById('email').value.trim();
+    valid = setField('email', 'err-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) && valid;
+
+    const bankName = document.getElementById('bankName').value.trim();
+    valid = setField('bankName', 'err-bankName', bankName.length > 0) && valid;
+
+    const bankCode = document.getElementById('bankCode').value.trim();
+    valid = setField('bankCode', 'err-bankCode', /^\d{3,7}$/.test(bankCode)) && valid;
+
+    const bankAccount = document.getElementById('bankAccount').value.trim();
+    valid = setField('bankAccount', 'err-bankAccount', /^\d{6,20}$/.test(bankAccount)) && valid;
+
+    if (!selectedMeal) {
+      document.getElementById('err-meal').style.display = 'block';
+      valid = false;
+    }
+
+    if (!valid) {
+      const firstErr = document.querySelector('.error');
+      if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+
+    // Format DOB
+    const d = new Date(dob);
+    const dobStr = `${d.getFullYear()}年${String(d.getMonth()+1).padStart(2,'0')}月${String(d.getDate()).padStart(2,'0')}日`;
+
+    formData = {
+      name, phone, idno: idno.toUpperCase(), dob: dobStr,
+      email, bankName, bankCode, bankAccount, meal: selectedMeal,
+      submittedAt: new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' })
+    };
+
+    const rows = [
+      ['姓名',       formData.name],
+      ['手機號碼',   formData.phone],
+      ['電子郵件',   formData.email],
+      ['身分證字號', formData.idno],
+      ['出生年月日', formData.dob],
+      ['銀行名稱',   formData.bankName],
+      ['銀行行號',   formData.bankCode],
+      ['轉帳帳號',   formData.bankAccount],
+      ['餐食習慣',   formData.meal],
+      ['送出時間',   formData.submittedAt],
+    ];
+
+    // Show confirm card
+    document.getElementById('formCard').style.display = 'none';
+    document.getElementById('confirmCard').style.display = 'block';
+    document.getElementById('confirmTable').innerHTML =
+      rows.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+    window._rows = rows;
+
+    // Send emails
+    sendEmails(formData);
+    // Send to Google Sheets
+    sendToSheets(formData);
+  }
+
+  function sendEmails(data) {
+    const statusEl = document.getElementById('emailStatus');
+
+    if (EMAILJS_PUBLIC_KEY === 'YOUR_PUBLIC_KEY') {
+      statusEl.textContent = '⚠️ 尚未設定 EmailJS 金鑰，通知信功能未啟用';
+      statusEl.className = 'email-status failed';
+      return;
+    }
+
+    statusEl.textContent = '📨 寄送通知信中…';
+    statusEl.className = 'email-status sending';
+
+    const body = [
+      `姓名：${data.name}`,
+      `手機號碼：${data.phone}`,
+      `電子郵件：${data.email}`,
+      `身分證字號：${data.idno}`,
+      `出生年月日：${data.dob}`,
+      `銀行名稱：${data.bankName}`,
+      `銀行行號：${data.bankCode}`,
+      `轉帳帳號：${data.bankAccount}`,
+      `餐食習慣：${data.meal}`,
+      `送出時間：${data.submittedAt}`,
+    ].join('\n');
+
+    // Email 1: 管理員通知信
+    const adminPromise = emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+      to_email: NOTIFY_EMAIL,
+      subject:  `【工讀生報名】${data.name} — ${data.submittedAt}`,
+      message:  body,
+    });
+
+    // Email 2: 行前通知寄給報名者（to_name 直接在這裡替換，不靠 EmailJS）
+    const briefingReady = EMAILJS_BRIEFING_TMPL !== 'YOUR_BRIEFING_TEMPLATE_ID';
+    const briefingBody  = BRIEFING_CONTENT.replace(/\{\{to_name\}\}/g, data.name);
+
+    const briefingPromise = briefingReady
+      ? emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_BRIEFING_TMPL, {
+          to_email:         data.email,
+          to_name:          data.name,
+          subject:          '【瘋戶外】活動行前通知 Part I',
+          briefing_content: briefingBody,
+        })
+      : Promise.resolve('skipped');
+
+    Promise.allSettled([adminPromise, briefingPromise]).then(([admin, briefing]) => {
+      const adminOk    = admin.status === 'fulfilled';
+      const briefingOk = briefing.status === 'fulfilled';
+      const skipped    = briefing.value === 'skipped';
+
+      if (adminOk && (briefingOk || skipped)) {
+        let msg = '✅ 管理員通知信已送出';
+        if (briefingOk) msg += `，行前通知 Part I 已寄至 ${data.email}`;
+        else if (skipped) msg += '（行前通知 Part I 尚未設定 Template，暫不寄送）';
+        statusEl.textContent = msg;
+        statusEl.className = 'email-status sent';
+      } else {
+        let msg = '';
+        if (!adminOk) msg += '⚠️ 管理員通知信寄送失敗。';
+        if (!briefingOk && !skipped) msg += ` ⚠️ 行前通知寄送失敗（${briefing.reason?.text || ''}）。`;
+        msg += ' 請截圖資料告知管理員。';
+        statusEl.textContent = msg;
+        statusEl.className = 'email-status failed';
+      }
+    });
+  }
+
+  function sendToSheets(data) {
+    // ═══════════════════════════════════════════════
+    // 貼上你的 Apps Script Web App 網址
+    const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwMg6jsyaRyNTesSiE7D58TH_avQX4VK-8THZDnaU8Sjus75mRpVWgv0X8_AnfooQxs/exec';
+    // ═══════════════════════════════════════════════
+    if (SHEETS_URL === 'YOUR_APPS_SCRIPT_URL') return; // 尚未設定，跳過
+
+    const payload = {
+      submittedAt:  data.submittedAt,
+      name:         data.name,
+      phone:        data.phone,
+      dob:          data.dob,
+      idno:         data.idno,
+      email:        data.email,
+      bankName:     data.bankName,
+      bankCode:     data.bankCode,
+      bankAccount:  data.bankAccount,
+      meal:         data.meal,
+    };
+
+    fetch(SHEETS_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    }).catch(() => {}); // no-cors 模式不需要處理回應
+  }
+
+  function copyData() {
+    if (!window._rows) return;
+    const text = window._rows.map(([k,v]) => `${k}：${v}`).join('\n');
+    navigator.clipboard.writeText(text).then(() => showToast()).catch(() => {
+      prompt('請手動複製以下資料：', text);
+    });
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function goBack() {
+    document.getElementById('formCard').style.display = 'block';
+    document.getElementById('confirmCard').style.display = 'none';
+    document.getElementById('emailStatus').textContent = '';
+  }
+
+  // Input filters
+  document.getElementById('idno').addEventListener('input', function() {
+    this.value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  });
+  ['phone','bankCode','bankAccount'].forEach(id => {
+    document.getElementById(id).addEventListener('input', function() {
+      this.value = this.value.replace(/\D/g, '');
+    });
+  });
+</script>
+</body>
+</html>
